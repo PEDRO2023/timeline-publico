@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timeline de Mantenciones - Vista Semanal Precisa</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .timeline-container {
+            padding: 40px;
+            overflow-x: auto;
+        }
+
+        .timeline {
+            position: relative;
+            min-width: 3200px; /* Duplicamos el ancho mínimo para más espacio */
+        }
+
+        .timeline-header {
+            margin-bottom: 30px;
+            padding-left: 300px;
+        }
+
+        .months-row {
+            display: flex;
+            border-bottom: 3px solid #3498db;
+            margin-bottom: 5px;
+        }
+
+        .month-header {
+            text-align: center;
+            font-weight: bold;
+            color: #2c3e50;
+            font-size: 1rem;
+            padding: 15px 0 10px 0;
+            position: relative;
+            border-right: 2px dashed #95a5a6;
+        }
+
+        .month-header:last-child {
+            border-right: none;
+        }
+
+        /* Cada mes tiene un ancho específico basado en sus semanas reales, pero más ancho */
+        .mayo { width: 25%; } /* 4 semanas */
+        .junio { width: 25%; } /* 4 semanas */
+        .julio { width: 31.25%; } /* 5 semanas */
+        .agosto { width: 25%; } /* 4 semanas */
+        .septiembre { width: 25%; } /* 4 semanas */
+        .octubre { width: 31.25%; } /* 5 semanas */
+        .noviembre { width: 25%; } /* 4 semanas */
+        .diciembre { width: 12.5%; } /* 2 semanas */
+
+        .weeks-row {
+            display: flex;
+            padding-left: 300px;
+            border-bottom: 1px solid #ecf0f1;
+            padding-bottom: 8px;
+        }
+
+        .month-weeks {
+            display: flex;
+            border-right: 2px dashed #bdc3c7;
+        }
+
+        .month-weeks:last-child {
+            border-right: none;
+        }
+
+        .week-header {
+            flex: 1;
+            text-align: center;
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            padding: 5px 0;
+            border-right: 1px solid #ecf0f1;
+            min-width: 80px; /* Aumenta el ancho mínimo de cada semana */
+        }
+
+        .week-header:last-child {
+            border-right: none;
+        }
+
+        .project-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 8px 0;
+            transition: all 0.3s ease;
+            border-left: 4px solid #3498db;
+            position: relative;
+        }
+
+        .project-row:hover {
+            background: #ecf0f1;
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .project-row:nth-child(even) {
+            background: #ffffff;
+        }
+
+        .project-name {
+            width: 320px;
+            padding: 0 20px;
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 1rem;
+            text-overflow: ellipsis;
+            overflow: hidden;
+            white-space: nowrap;
+            position: sticky;
+            left: 0;
+            z-index: 20;
+            background: white;
+            border-right: 2px solid #ecf0f1;
+        }
+
+        .project-timeline {
+            flex: 1;
+            height: 35px;
+            position: relative;
+            margin: 0 10px;
+            display: flex;
+            align-items: center;
+        }
+
+        /* Líneas verticales para separar semanas */
+        .project-timeline::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            pointer-events: none;
+            z-index: 1;
+            background-image: 
+                /* Separadores de meses (más prominentes) */
+                linear-gradient(to right, transparent 12.5%, #95a5a6 12.5%, #95a5a6 calc(12.5% + 2px), transparent calc(12.5% + 2px)),
+                linear-gradient(to right, transparent 25%, #95a5a6 25%, #95a5a6 calc(25% + 2px), transparent calc(25% + 2px)),
+                linear-gradient(to right, transparent 40.625%, #95a5a6 40.625%, #95a5a6 calc(40.625% + 2px), transparent calc(40.625% + 2px)),
+                linear-gradient(to right, transparent 53.125%, #95a5a6 53.125%, #95a5a6 calc(53.125% + 2px), transparent calc(53.125% + 2px)),
+                linear-gradient(to right, transparent 65.625%, #95a5a6 65.625%, #95a5a6 calc(65.625% + 2px), transparent calc(65.625% + 2px)),
+                linear-gradient(to right, transparent 81.25%, #95a5a6 81.25%, #95a5a6 calc(81.25% + 2px), transparent calc(81.25% + 2px)),
+                linear-gradient(to right, transparent 93.75%, #95a5a6 93.75%, #95a5a6 calc(93.75% + 2px), transparent calc(93.75% + 2px)),
+                /* Separadores de semanas (más sutiles) */
+                repeating-linear-gradient(
+                    to right,
+                    transparent 0,
+                    transparent calc(3.125% - 0.5px),
+                    rgba(189, 195, 199, 0.4) calc(3.125% - 0.5px),
+                    rgba(189, 195, 199, 0.4) calc(3.125% + 0.5px),
+                    transparent calc(3.125% + 0.5px),
+                    transparent 3.125%
+                );
+            background-repeat: no-repeat;
+        }
+
+        .phase-segment {
+            height: 28px;
+            border-radius: 4px;
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            z-index: 5;
+        }
+
+        .phase-segment:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+            z-index: 10;
+        }
+
+        .analisis { 
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            border: 2px solid #c0392b;
+        }
+        .desarrollo { 
+            background: linear-gradient(135deg, #9b59b6, #8e44ad);
+            border: 2px solid #8e44ad;
+        }
+        .qa { 
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            border: 2px solid #e67e22;
+        }
+        .produccion { 
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            border: 2px solid #2980b9;
+        }
+        .piloto { 
+            background: linear-gradient(135deg, #1abc9c, #16a085);
+            border: 2px solid #16a085;
+        }
+        .rollout { 
+            background: linear-gradient(135deg, #27ae60, #229954);
+            border: 2px solid #229954;
+        }
+        .pendiente { 
+            background: linear-gradient(135deg, #95a5a6, #7f8c8d);
+            border: 2px solid #7f8c8d;
+            font-style: italic;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 40px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #3498db;
+        }
+
+        .stat-label {
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+
+        .tooltip {
+            position: absolute;
+            background: #2c3e50;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            z-index: 1000;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        @media (max-width: 768px) {
+            .timeline-container {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .legend {
+                flex-direction: column;
+                align-items: center;
+                gap: 15px;
+            }
+
+            .project-name {
+                width: 200px;
+                font-size: 0.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Timeline de Mantenciones / Proyectos</h1>
+            <p>Cronograma con fechas por semana</p>
+        </div>
+
+        <div class="timeline-container">
+            <div class="timeline">
+                <div class="timeline-header">
+                    <div class="months-row">
+                        <div class="month-header mayo">Mayo 2025</div>
+                        <div class="month-header junio">Junio 2025</div>
+                        <div class="month-header julio">Julio 2025</div>
+                        <div class="month-header agosto">Agosto 2025</div>
+                        <div class="month-header septiembre">Septiembre 2025</div>
+                        <div class="month-header octubre">Octubre 2025</div>
+                        <div class="month-header noviembre">Noviembre 2025</div>
+                        <div class="month-header diciembre">Diciembre 2025</div>
+                    </div>
+                    <div class="weeks-row">
+                        <div class="month-weeks mayo">
+                            <div class="week-header">5-11</div>
+                            <div class="week-header">12-18</div>
+                            <div class="week-header">19-25</div>
+                            <div class="week-header">26-1</div>
+                        </div>
+                        <div class="month-weeks junio">
+                            <div class="week-header">2-8</div>
+                            <div class="week-header">9-15</div>
+                            <div class="week-header">16-22</div>
+                            <div class="week-header">23-29</div>
+                        </div>
+                        <div class="month-weeks julio">
+                            <div class="week-header">30-6</div>
+                            <div class="week-header">7-13</div>
+                            <div class="week-header">14-20</div>
+                            <div class="week-header">21-27</div>
+                            <div class="week-header">28-3</div>
+                        </div>
+                        <div class="month-weeks agosto">
+                            <div class="week-header">4-10</div>
+                            <div class="week-header">11-17</div>
+                            <div class="week-header">18-24</div>
+                            <div class="week-header">25-31</div>
+                        </div>
+                        <div class="month-weeks septiembre">
+                            <div class="week-header">1-7</div>
+                            <div class="week-header">8-14</div>
+                            <div class="week-header">15-21</div>
+                            <div class="week-header">22-28</div>
+                        </div>
+                        <div class="month-weeks octubre">
+                            <div class="week-header">29-5</div>
+                            <div class="week-header">6-12</div>
+                            <div class="week-header">13-19</div>
+                            <div class="week-header">20-26</div>
+                            <div class="week-header">27-2</div>
+                        </div>
+                        <div class="month-weeks noviembre">
+                            <div class="week-header">3-9</div>
+                            <div class="week-header">10-16</div>
+                            <div class="week-header">17-23</div>
+                            <div class="week-header">24-30</div>
+                        </div>
+                        <div class="month-weeks diciembre">
+                            <div class="week-header">1-7</div>
+                            <div class="week-header">8-14</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PRO-170919: Actualización Contrato -->
+                <div class="project-row">
+                    <div class="project-name">PRO-170919: Actualización Contrato</div>
+                    <div class="project-timeline">
+                        <!-- Análisis: 16 Jun - 27 Jun -->
+                        <div class="phase-segment analisis" style="left: 18.75%; width: 6.25%;" title="Análisis: 16 Jun - 27 Jun">ANALISIS</div>
+                        <!-- Desarrollo: 30 Jun - 04 Ago -->
+                        <div class="phase-segment desarrollo" style="left: 25%; width: 15.625%;" title="Desarrollo: 30 Jun - 04 Ago">DESARROLLO</div>
+                        <!-- QA: 28 Jul - 27 Ago -->
+                        <div class="phase-segment qa" style="left: 37.5%; width: 12.5%;" title="QA: 28 Jul - 27 Ago">QA</div>
+                        <!-- Producción: 01 Sep - 05 Sep -->
+                        <div class="phase-segment produccion" style="left: 53.125%; width: 3.125%;" title="Producción: 01 Sep - 05 Sep">PROD</div>
+                    </div>
+                </div>
+
+                <!-- PRO-171850: AV XL Floid -->
+                <div class="project-row">
+                    <div class="project-name">PRO-171850: AV XL Floid</div>
+                    <div class="project-timeline">
+                        <!-- Análisis: 09 Jun - 16 Jun -->
+                        <div class="phase-segment analisis" style="left: 15.625%; width: 3.125%;" title="Análisis: 09 Jun - 16 Jun">ANALISIS</div>
+                        <!-- Desarrollo: 30 Jul - 05 Sep -->
+                        <div class="phase-segment desarrollo" style="left: 37.5%; width: 15.625%;" title="Desarrollo: 30 Jul - 05 Sep">DESARROLLO</div>
+                        <!-- QA: 04 Sep - 02 Oct -->
+                        <div class="phase-segment qa" style="left: 53.125%; width: 12.5%;" title="QA: 04 Sep - 02 Oct">QA</div>
+                        <!-- Producción: 06 Oct - 09 Oct -->
+                        <div class="phase-segment produccion" style="left: 68.75%; width: 3.125%;" title="Producción: 06 Oct - 09 Oct">PROD</div>
+                    </div>
+                </div>
+
+                <!-- PRO-171826: Verificación Facial -->
+                <div class="project-row">
+                    <div class="project-name">PRO-171826: Verificación Facial</div>
+                    <div class="project-timeline">
+                        <!-- Análisis: 05 Jun - 01 Ago -->
+                        <div class="phase-segment analisis" style="left: 12.5%; width: 28.125%;" title="Análisis: 05 Jun - 01 Ago">ANALISIS</div>
+                        <!-- Desarrollo, QA, Producción: Pendientes -->
+                        <div class="phase-segment pendiente" style="left: 40.625%; width: 59.375%;" title="Desarrollo, QA y Producción: Por definir">DESARROLLO + QA + PROD PENDIENTES</div>
+                    </div>
+                </div>
+
+                <!-- MAN-171810: Vul. Creditmaker -->
+                <div class="project-row">
+                    <div class="project-name">MAN-171810: Vul. Creditmaker</div>
+                    <div class="project-timeline">
+                        <!-- QA: 16 Jun - 30 Jul -->
+                        <div class="phase-segment qa" style="left: 18.75%; width: 18.75%;" title="QA: 16 Jun - 30 Jul">QA</div>
+                        <!-- Producción: 05 Ago - 05 Ago -->
+                        <div class="phase-segment produccion" style="left: 40.625%; width: 1.5%;" title="Producción: 05 Ago">P</div>
+                    </div>
+                </div>
+
+                <!-- MAN-175453: Webpay Plus -->
+                <div class="project-row">
+                    <div class="project-name">MAN-175453: Webpay Plus</div>
+                    <div class="project-timeline">
+                        <!-- QA: 13 Jun - 28 Jul -->
+                        <div class="phase-segment qa" style="left: 15.625%; width: 21.875%;" title="QA: 13 Jun - 28 Jul">QA</div>
+                        <!-- Producción: 04 Ago - 12 Ago -->
+                        <div class="phase-segment produccion" style="left: 40.625%; width: 6.25%;" title="Producción: 04 Ago - 12 Ago">PRODUCCION</div>
+                    </div>
+                </div>
+
+                <!-- PRO-170923: Cambio Buro -->
+                <div class="project-row">
+                    <div class="project-name">PRO-170923: Cambio Buro</div>
+                    <div class="project-timeline">
+                        <!-- Análisis: 07 Abr - 09 Jun -->
+                        <div class="phase-segment analisis" style="left: 0%; width: 15.625%;" title="Análisis: 07 Abr - 09 Jun">ANALISIS</div>
+                        <!-- Desarrollo: 12 May - 18 Jul -->
+                        <div class="phase-segment desarrollo" style="left: 3.125%; width: 31.25%;" title="Desarrollo: 12 May - 18 Jul">DESARROLLO</div>
+                        <!-- QA: 21 Jul - 15 Ago -->
+                        <div class="phase-segment qa" style="left: 34.375%; width: 12.5%;" title="QA: 21 Jul - 15 Ago">QA</div>
+                        <!-- Producción: 19 Ago - 12 Sep -->
+                        <div class="phase-segment produccion" style="left: 46.875%; width: 9.375%;" title="Producción: 19 Ago - 12 Sep">PRODUCCION</div>
+                    </div>
+                </div>
+
+                <!-- PRO-170921: Recaudación LP / Reversa Pago -->
+                <div class="project-row">
+                    <div class="project-name">PRO-170921: Recaudación LP / Reversa Pago</div>
+                    <div class="project-timeline">
+                        <!-- Análisis: 07 May - 09 Jul -->
+                        <div class="phase-segment analisis" style="left: 0%; width: 31.25%;" title="Análisis: 07 May - 09 Jul">ANALISIS</div>
+                        <!-- Desarrollo: 17 Jun - 26 Sep -->
+                        <div class="phase-segment desarrollo" style="left: 18.75%; width: 46.875%;" title="Desarrollo: 17 Jun - 26 Sep">DESARROLLO</div>
+                        <!-- QA: 04 Ago - 16 Oct -->
+                        <div class="phase-segment qa" style="left: 40.625%; width: 31.25%;" title="QA: 04 Ago - 16 Oct">QA</div>
+                        <!-- Producción: 03 Sep - 18 Nov -->
+                        <div class="phase-segment produccion" style="left: 53.125%; width: 28.125%;" title="Producción: 03 Sep - 18 Nov">PRODUCCION</div>
+                    </div>
+                </div>
+
+                <!-- PRO-171612: Desg. Segundo Esfuerzo -->
+                <div class="project-row">
+                    <div class="project-name">PRO-171612: Desg. Segundo Esfuerzo</div>
+                    <div class="project-timeline">
+                        <!-- Análisis: 15 May - 19 May -->
+                        <div class="phase-segment analisis" style="left: 4.35%; width: 2%;" title="Análisis: 15 May - 19 May">A</div>
+                        <!-- Desarrollo: 19 May - 07 Jul -->
+                        <div class="phase-segment desarrollo" style="left: 8.7%; width: 30.43%;" title="Desarrollo: 19 May - 07 Jul">DESARROLLO</div>
+                        <!-- QA: 08 Jul - 11 Ago -->
+                        <div class="phase-segment qa" style="left: 39.13%; width: 21.74%;" title="QA: 08 Jul - 11 Ago">QA</div>
+                        <!-- Producción: 13 Ago - 18 Ago -->
+                        <div class="phase-segment produccion" style="left: 60.87%; width: 4.35%;" title="Producción: 13 Ago - 18 Ago">PROD</div>
+                        <!-- Roll-out: 18 Ago -->
+                        <div class="phase-segment rollout" style="left: 65.22%; width: 2%;" title="Roll-out: 18 Ago">R</div>
+                    </div>
+                </div>
+
+                <!-- PRO-119346: Vta. Asistencias PU Intranet -->
+                <div class="project-row">
+                    <div class="project-name">PRO-119346: Vta. Asistencias PU Intranet</div>
+                    <div class="project-timeline">
+                        <!-- QA: 19 May - 27 Jun -->
+                        <div class="phase-segment qa" style="left: 8.7%; width: 26.09%;" title="QA: 19 May - 27 Jun">QA</div>
+                        <!-- Producción: 31 Jul -->
+                        <div class="phase-segment produccion" style="left: 52.17%; width: 2%;" title="Producción: 31 Jul">P</div>
+                        <!-- Piloto: 01 Ago - 03 Ago -->
+                        <div class="phase-segment piloto" style="left: 56.52%; width: 2%;" title="Piloto: 01 Ago - 03 Ago">PIL</div>
+                        <!-- Roll-out: 04 Ago -->
+                        <div class="phase-segment rollout" style="left: 60.87%; width: 2%;" title="Roll-out: 04 Ago">R</div>
+                    </div>
+                </div>
+
+                <!-- PRO-173431: Vta. Seguros TMP Intranet -->
+                <div class="project-row">
+                    <div class="project-name">PRO-173431: Vta. Seguros TMP Intranet</div>
+                    <div class="project-timeline">
+                        <!-- Análisis: 04 Ago - 29 Ago -->
+                        <div class="phase-segment analisis" style="left: 56.52%; width: 17.39%;" title="Análisis: 04 Ago - 29 Ago">ANALISIS</div>
+                        <!-- Desarrollo, QA, Producción: Pendientes -->
+                        <div class="phase-segment pendiente" style="left: 73.91%; width: 26.09%;" title="Desarrollo, QA y Producción: Por definir">DESARROLLO + QA + PROD PENDIENTES</div>
+                    </div>
+                </div>
+
+                <!-- MAN-170921: Reversa y carga automática XL en BICE -->
+                <div class="project-row">
+                    <div class="project-name">MAN-170921: Reversa y carga automática XL</div>
+                    <div class="project-timeline">
+                        <!-- Análisis: 05 May - 10 May -->
+                        <div class="phase-segment analisis" style="left: 0%; width: 4.35%;" title="Análisis: 05 May - 10 May">ANALISIS</div>
+                        <!-- Desarrollo: 11 May - 19 May -->
+                        <div class="phase-segment desarrollo" style="left: 4.35%; width: 4.35%;" title="Desarrollo: 11 May - 19 May">DESARROLLO</div>
+                        <!-- QA: 22 May - 01 Jun -->
+                        <div class="phase-segment qa" style="left: 8.7%; width: 8.7%;" title="QA: 22 May - 01 Jun">QA</div>
+                        <!-- Producción: 16 Jun - 19 Jun -->
+                        <div class="phase-segment produccion" style="left: 26.09%; width: 4.35%;" title="Producción: 16 Jun - 19 Jun">PROD</div>
+                    </div>
+                </div>
+
+                <!-- MAN-170921: BLQ. PORT. TELEFONICA -->
+                <div class="project-row">
+                    <div class="project-name">MAN-170921: BLQ. PORT. TELEFONICA</div>
+                    <div class="project-timeline">
+                        <!-- Análisis: 07 Abr - 10 May -->
+                        <div class="phase-segment analisis" style="left: 0%; width: 8.7%;" title="Análisis: 07 Abr - 10 May">ANALISIS</div>
+                        <!-- Desarrollo: 11 May - 20 May -->
+                        <div class="phase-segment desarrollo" style="left: 4.35%; width: 4.35%;" title="Desarrollo: 11 May - 20 May">DESARROLLO</div>
+                        <!-- QA: 20 May - 11 Jul -->
+                        <div class="phase-segment qa" style="left: 8.7%; width: 30.43%;" title="QA: 20 May - 11 Jul">QA</div>
+                        <!-- Producción: Pendiente -->
+                        <div class="phase-segment pendiente" style="left: 39.13%; width: 60.87%;" title="Producción: Por definir">PRODUCCION PENDIENTE</div>
+                    </div>
+                </div>
+
+                <!-- MANT-171161: AV SEG + DIF 2 -->
+                <div class="project-row">
+                    <div class="project-name">MANT-171161: AV SEG + DIF 2</div>
+                    <div class="project-timeline">
+                        <!-- Análisis: 01 Jun - 10 Jun -->
+                        <div class="phase-segment analisis" style="left: 17.39%; width: 4.35%;" title="Análisis: 01 Jun - 10 Jun">ANALISIS</div>
+                        <!-- Desarrollo: 15 Jun - 27 Jun -->
+                        <div class="phase-segment desarrollo" style="left: 21.74%; width: 8.7%;" title="Desarrollo: 15 Jun - 27 Jun">DESARROLLO</div>
+                        <!-- QA: 01 Jul - 08 Ago -->
+                        <div class="phase-segment qa" style="left: 34.78%; width: 21.74%;" title="QA: 01 Jul - 08 Ago">QA</div>
+                        <!-- Producción: 18 Ago - 22 Ago -->
+                        <div class="phase-segment produccion" style="left: 65.22%; width: 4.35%;" title="Producción: 18 Ago - 22 Ago">PROD</div>
+                    </div>
+                </div>
+
+                <!-- MAN-176920: DCTO. GSTO COBRANZA -->
+                <div class="project-row">
+                    <div class="project-name">MAN-176920: DCTO. GSTO COBRANZA</div>
+                    <div class="project-timeline">
+                        <!-- Análisis: 29 Jul - 08 Ago -->
+                        <div class="phase-segment analisis" style="left: 52.17%; width: 8.7%;" title="Análisis: 29 Jul - 08 Ago">ANALISIS</div>
+                        <!-- Desarrollo: 10 Ago - 29 Ago -->
+                        <div class="phase-segment desarrollo" style="left: 60.87%; width: 13.04%;" title="Desarrollo: 10 Ago - 29 Ago">DESARROLLO</div>
+                        <!-- QA: 01 Sep - 11 Sep -->
+                        <div class="phase-segment qa" style="left: 73.91%; width: 8.7%;" title="QA: 01 Sep - 11 Sep">QA</div>
+                        <!-- Producción: 22 Sep - 26 Sep -->
+                        <div class="phase-segment produccion" style="left: 86.96%; width: 4.35%;" title="Producción: 22 Sep - 26 Sep">P</div>
+                    </div>
+                </div>
+
+                <!-- MAN-167491: Cambio URL OTP -->
+                <div class="project-row">
+                    <div class="project-name">MAN-167491: Cambio URL OTP</div>
+                    <div class="project-timeline">
+                        <!-- Análisis: 23 Jun - 08 Jul -->
+                        <div class="phase-segment analisis" style="left: 30.43%; width: 8.7%;" title="Análisis: 23 Jun - 08 Jul">ANALISIS</div>
+                        <!-- Desarrollo: 10 Jul - 30 Jul -->
+                        <div class="phase-segment desarrollo" style="left: 39.13%; width: 13.04%;" title="Desarrollo: 10 Jul - 30 Jul">DESARROLLO</div>
+                        <!-- QA y Producción: Pendientes -->
+                        <div class="phase-segment pendiente" style="left: 52.17%; width: 47.83%;" title="QA y Producción: Por definir">QA + PROD PENDIENTES</div>
+                    </div>
+                </div>
+
+                <!-- MANT-176595: FEC VEN. VOUCHER POS -->
+                <div class="project-row">
+                    <div class="project-name">MANT-176595: FEC VEN. VOUCHER POS</div>
+                    <div class="project-timeline">
+                        <!-- Análisis: 07 Jul - 18 Jul -->
+                        <div class="phase-segment analisis" style="left: 39.13%; width: 8.7%;" title="Análisis: 07 Jul - 18 Jul">ANALISIS</div>
+                        <!-- Desarrollo: 18 Ago - 01 Sep -->
+                        <div class="phase-segment desarrollo" style="left: 65.22%; width: 8.7%;" title="Desarrollo: 18 Ago - 01 Sep">DESARROLLO</div>
+                        <!-- QA: 01 Sep - 12 Sep -->
+                        <div class="phase-segment qa" style="left: 73.91%; width: 8.7%;" title="QA: 01 Sep - 12 Sep">QA</div>
+                        <!-- Producción: 22 Sep - 26 Sep -->
+                        <div class="phase-segment produccion" style="left: 86.96%; width: 4.35%;" title="Producción: 22 Sep - 26 Sep">P</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color analisis"></div>
+                    <span>Análisis</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color desarrollo"></div>
+                    <span>Desarrollo</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color qa"></div>
+                    <span>QA</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color produccion"></div>
+                    <span>Producción</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color piloto"></div>
+                    <span>Piloto</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color rollout"></div>
+                    <span>Roll-out</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color pendiente"></div>
+                    <span>Pendiente</span>
+                </div>
+            </div>
+
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number">16</div>
+                    <div class="stat-label">Iniciativas Totales</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">8</div>
+                    <div class="stat-label">Proyectos (PRO)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">8</div>
+                    <div class="stat-label">Mantenciones (MAN)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+        // Agregar tooltips interactivos
+        const phases = document.querySelectorAll('.phase-segment');
+        const tooltip = document.getElementById('tooltip');
+
+        phases.forEach(phase => {
+            phase.addEventListener('mouseenter', (e) => {
+                const title = e.target.getAttribute('title');
+                if (title) {
+                    tooltip.textContent = title;
+                    tooltip.style.opacity = '1';
+                }
+            });
+
+            phase.addEventListener('mousemove', (e) => {
+                tooltip.style.left = e.pageX + 10 + 'px';
+                tooltip.style.top = e.pageY - 30 + 'px';
+            });
+
+            phase.addEventListener('mouseleave', () => {
+                tooltip.style.opacity = '0';
+            });
+        });
+    </script>
+</body>
+</html>
